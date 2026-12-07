@@ -38,7 +38,7 @@ function mount_toolbar(actions: {
 		{
 			key: 'e',
 			label: '例句',
-			title: '读例句（Shift+E 使用配置语速）',
+			title: '读例句（不在单词本时用配置语速；Shift+E 强制配置语速）',
 			run: () => actions.read_example(),
 		},
 		{
