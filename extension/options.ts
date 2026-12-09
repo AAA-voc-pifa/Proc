@@ -16,7 +16,7 @@ type ApiVoice = {
 }
 
 const tts_url_input = document.getElementById('tts_url_prefix') as HTMLInputElement
-const tts_password_input = document.getElementById('tts_password') as HTMLInputElement
+const tts_auth_input = document.getElementById('tts_authentication') as HTMLInputElement
 const filter_locale = document.getElementById('filter_locale') as HTMLSelectElement
 const filter_gender = document.getElementById('filter_gender') as HTMLSelectElement
 const voice_select = document.getElementById('voice') as HTMLSelectElement
@@ -41,7 +41,7 @@ function normalize_prefix(raw: string) {
 
 function reset_tts_form() {
 	tts_url_input.value = ''
-	tts_password_input.value = ''
+	tts_auth_input.value = ''
 	tts_rate_input.value = DEFAULT_TTS_RATE
 	filter_locale.value = ''
 	filter_gender.value = ''
@@ -104,24 +104,23 @@ function render_voice_options(selected = '') {
 		voice_select.value = keep
 }
 
-async function fetch_english_voices(url_prefix: string, password: string) {
-	const res = await fetch(`${normalize_prefix(url_prefix)}/voice`, {
-		headers: { password },
-	})
+async function fetch_english_voices(url_prefix: string, authentication: string) {
+	const res = await fetch(
+		`${normalize_prefix(url_prefix)}/voice?${new URLSearchParams({ language: 'en' })}`,
+		{ headers: { Authentication: authentication } },
+	)
 	if (!res.ok)
 		throw new Error(`加载音色失败：HTTP ${res.status}`)
 	const voices = await res.json() as ApiVoice[]
-	return voices
-		.filter(v => v.Language === 'en')
-		.sort((a, b) => a.ShortName.localeCompare(b.ShortName))
+	return voices.sort((a, b) => a.ShortName.localeCompare(b.ShortName))
 }
 
 async function reload_voices(preferred = '') {
 	const url_prefix = tts_url_input.value.trim()
-	const password = tts_password_input.value
+	const authentication = tts_auth_input.value
 	const seq = ++load_seq
 
-	if (!url_prefix || !password) {
+	if (!url_prefix || !authentication) {
 		all_voices = []
 		fill_locale_filter([])
 		render_voice_options()
@@ -137,7 +136,7 @@ async function reload_voices(preferred = '') {
 
 	tts_status.textContent = '加载音色中…'
 	try {
-		const voices = await fetch_english_voices(url_prefix, password)
+		const voices = await fetch_english_voices(url_prefix, authentication)
 		if (seq !== load_seq)
 			return
 		all_voices = voices
@@ -162,17 +161,17 @@ function schedule_reload() {
 }
 
 tts_url_input.addEventListener('input', schedule_reload)
-tts_password_input.addEventListener('input', schedule_reload)
+tts_auth_input.addEventListener('input', schedule_reload)
 filter_locale.addEventListener('change', () => render_voice_options())
 filter_gender.addEventListener('change', () => render_voice_options())
 
 tts_save_btn.addEventListener('click', async () => {
 	const url_prefix = tts_url_input.value.trim()
-	const password = tts_password_input.value
+	const authentication = tts_auth_input.value
 	const voice = voice_select.value
 	const rate = tts_rate_input.value.trim() || DEFAULT_TTS_RATE
-	if (!url_prefix || !password || !voice) {
-		tts_status.textContent = '请填写 url_prefix、password，并选择 voice'
+	if (!url_prefix || !authentication || !voice) {
+		tts_status.textContent = '请填写 url_prefix、authentication，并选择 voice'
 		return
 	}
 	if (!TTS_RATE_PATTERN.test(rate)) {
@@ -186,7 +185,7 @@ tts_save_btn.addEventListener('click', async () => {
 		return
 	}
 
-	await set_tts_config({ url_prefix, password, voice, rate })
+	await set_tts_config({ url_prefix, authentication, voice, rate })
 	tts_rate_input.value = rate
 	tts_status.textContent = '已保存'
 })
@@ -225,7 +224,7 @@ voc_clear_btn.addEventListener('click', async () => {
 async function load() {
 	const saved = await chrome.storage.local.get([
 		'url_prefix',
-		'password',
+		'authentication',
 		'voice',
 		'rate',
 		'voc_url_prefix',
@@ -233,8 +232,8 @@ async function load() {
 	])
 	if (typeof saved.url_prefix === 'string')
 		tts_url_input.value = saved.url_prefix
-	if (typeof saved.password === 'string')
-		tts_password_input.value = saved.password
+	if (typeof saved.authentication === 'string')
+		tts_auth_input.value = saved.authentication
 	tts_rate_input.value =
 		typeof saved.rate === 'string' && TTS_RATE_PATTERN.test(saved.rate.trim())
 			? saved.rate.trim()

@@ -17,7 +17,7 @@ async function read_example_sentence(
 
 	const config = await get_tts_config()
 	if (!config) {
-		notify('请先配置 edge-tts 的 url_prefix、password 和 voice（点击打开选项）', {
+		notify('请先配置 edge-tts 的 url_prefix、authentication 和 voice（点击打开选项）', {
 			open_options: true,
 		})
 		return
@@ -33,8 +33,14 @@ async function read_example_sentence(
 	})}`
 
 	const res = await fetch(url, {
-		headers: { password: config.password },
+		headers: { Authentication: config.authentication },
 	})
+	if (res.status === 401) {
+		notify('edge-tts 未授权，请检查 authentication', {
+			open_options: true,
+		})
+		return
+	}
 	if (!res.ok) {
 		notify(`朗读失败：HTTP ${res.status}`)
 		console.error('tts failed', res.status, await res.text())

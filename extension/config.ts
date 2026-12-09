@@ -7,7 +7,7 @@ export const TTS_RATE_PATTERN = /^[+-]\d+%$/
 
 export type TtsConfig = {
 	url_prefix: string
-	password: string
+	authentication: string
 	voice: string
 	rate: string
 }
@@ -19,22 +19,22 @@ export type VocConfig = {
 
 export
 async function get_tts_config(): Promise<TtsConfig | null> {
-	const { url_prefix, password, voice, rate } = await chrome.storage.local.get([
+	const { url_prefix, authentication, voice, rate } = await chrome.storage.local.get([
 		'url_prefix',
-		'password',
+		'authentication',
 		'voice',
 		'rate',
 	])
 	if (typeof url_prefix !== 'string' || !url_prefix.trim())
 		return null
-	if (typeof password !== 'string' || !password)
+	if (typeof authentication !== 'string' || !authentication)
 		return null
 	if (typeof voice !== 'string' || !voice.trim())
 		return null
 	const normalized_rate = typeof rate === 'string' ? rate.trim() : ''
 	return {
 		url_prefix: normalize_prefix(url_prefix),
-		password,
+		authentication,
 		voice: voice.trim(),
 		rate: TTS_RATE_PATTERN.test(normalized_rate) ? normalized_rate : DEFAULT_TTS_RATE,
 	}
@@ -44,7 +44,7 @@ export
 async function set_tts_config(config: TtsConfig) {
 	await chrome.storage.local.set({
 		url_prefix: normalize_prefix(config.url_prefix),
-		password: config.password,
+		authentication: config.authentication,
 		voice: config.voice.trim(),
 		rate: config.rate.trim(),
 	})
@@ -52,7 +52,12 @@ async function set_tts_config(config: TtsConfig) {
 
 export
 async function clear_tts_config() {
-	await chrome.storage.local.remove(['url_prefix', 'password', 'voice', 'rate'])
+	await chrome.storage.local.remove([
+		'url_prefix',
+		'authentication',
+		'voice',
+		'rate',
+	])
 }
 
 export
